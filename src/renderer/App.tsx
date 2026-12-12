@@ -226,7 +226,24 @@ export function App(): React.JSX.Element {
         />
       )}
       {dialog?.kind === 'new-video' && (
-        <NewVideoDialog client={dialog.client} clientPath={dialog.clientPath} existing={dialog.existing} sessionFolder={sessionFolder} onCreated={(dir) => void window.api.projects().then((p) => (setProjects(p), openNew(dir)))} onClose={() => setDialog(null)} />
+        <NewVideoDialog
+          client={dialog.client}
+          clientPath={dialog.clientPath}
+          existing={dialog.existing}
+          sessionFolder={sessionFolder}
+          onCreated={(dir, name) =>
+            // The new video shows in the panel, and its session starts in it at once, named after it.
+            void window.api.projects().then(async (p) => {
+              setProjects(p)
+              const error = await start(dir, { name })
+              if (error) {
+                setDialog(null)
+                setProblem(error)
+              }
+            })
+          }
+          onClose={() => setDialog(null)}
+        />
       )}
     </div>
   )

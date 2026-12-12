@@ -268,15 +268,33 @@ try {
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   check((await sidebar.getByRole('region', { name: 'Cora (mesa)' }).count()) === 1, 'the new client is in the panel')
 
-  // A new video for a client: the next number.
-  await clientTool('Wren (mesa)', 'New video for Wren')
+  // A new video for a client: its title is the folder and the session's name, and Claude starts in it.
+  const closeShown = async () => {
+    await win.locator('.session-tools').getByRole('button', { name: 'Close' }).click()
+    await win.getByRole('main', { name: 'Start' }).waitFor()
+  }
+  await sidebar.getByRole('button', { name: 'New video for Wren', exact: true }).click()
   const newVideo = win.getByRole('dialog', { name: 'New video for Wren' })
   await newVideo.waitFor()
-  check((await newVideo.getByLabel('Video folder').inputValue()) === '11', '+ Video suggests the next number (11 after 2 and 10)')
-  await newVideo.getByRole('button', { name: 'Create video' }).click()
-  await dialog.waitFor({ timeout: 5000 })
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
-  check((await stat(join(root, 'mesa', 'Wren', '11', 'script'))).isDirectory() && (await video('Wren › Video 11').count()) === 1, 'and makes Wren › Video 11, in the panel')
+  check((await newVideo.getByLabel('Video title').getAttribute('placeholder')).includes('empty: 11'), "+ on a client (always there) asks the video's title; empty means the next number (11 after 2 and 10)")
+  await newVideo.getByLabel('Video title').fill('Launch film')
+  check((await newVideo.locator('.hint').innerText()).includes('Wren/Launch film/script') && (await newVideo.locator('.hint').innerText()).includes('named “Launch film”'), 'it says the folder it makes and the session name')
+  await newVideo.getByRole('button', { name: 'Create and start' }).click()
+  await newVideo.waitFor({ state: 'detached' })
+  const launchFilm = join(root, 'mesa', 'Wren', 'Launch film', 'script')
+  await until(async () => (await terminalText()).includes(`stub claude in ${launchFilm}`), 'Claude starts in the new video')
+  check((await stat(launchFilm)).isDirectory(), 'the title is the folder: mesa/Wren/Launch film/script')
+  check((await terminalText()).includes('named Launch film') && (await win.locator('.session-where').innerText()).toLowerCase() === 'wren › launch film', 'its session starts there at once, named after it: WREN › LAUNCH FILM')
+  check((await live('Wren › Launch film', 'Launch film').count()) === 1, 'and sits under Wren › Launch film in the panel')
+  await closeShown()
+  await sidebar.getByRole('button', { name: 'New video in Wren' }).click()
+  await newVideo.waitFor()
+  check(true, '+ New video, the last line of an open client, asks too')
+  await newVideo.getByRole('button', { name: 'Create and start' }).click()
+  await newVideo.waitFor({ state: 'detached' })
+  await until(async () => (await terminalText()).includes(`stub claude in ${join(root, 'mesa', 'Wren', '11', 'script')}`), 'Claude starts in video 11')
+  check((await video('Wren › Video 11').count()) === 1, 'left empty, it makes Wren › Video 11 and starts there')
+  await closeShown()
 
   // The picker: videos by client, searchable.
   await sidebar.getByRole('button', { name: '+ New session' }).click()

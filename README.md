@@ -59,9 +59,11 @@ organised as clients and projects.
   have, like `mesa`; none; or a new one) and the first video (`1`). It makes
   `<watched folder>/<agency>/<client>/1/script`, shows the client in the panel as **CLIENT › Video 1**,
   and opens New session there. A name that is already a folder is refused; nothing is ever overwritten.
-- **New video**: **+ Video** on a client's heading suggests the next number (`11` after `2` and `10`) and
-  makes `<client>/<number>/script` (unfold the client to see **+ Video**). You can also make the folders yourself in Finder: any folder with a
-  `script` folder inside shows up as a video when the window comes to the front.
+- **New video**: the **+** on a client's row (always there), or **+ New video** at the bottom of an open
+  client. Type the video's title: it becomes the folder (`<client>/<title>/script`) and the session's
+  name, and Claude starts in it at once. Left empty, it takes the next number (`11` after `2` and `10`)
+  and the session is named automatically. You can also make the folders yourself in Finder: any folder
+  with a `script` folder inside shows up as a video when the window comes to the front.
 - **Alerts**: a macOS notification when a session finishes its turn or asks for permission or input,
   unless you are looking at it. Click it to jump to that session. While the app is closed, the background
 host still sends them (as plain macOS notifications).

@@ -104,32 +104,48 @@ interface VideoProps {
   /** The client's video folder names, for the next number. */
   readonly existing: readonly string[]
   readonly sessionFolder: string
-  readonly onCreated: (sessionDir: string) => void
+  /** The video is made: start its session (named `name`, or automatically when null). */
+  readonly onCreated: (sessionDir: string, name: string | null) => void
   readonly onClose: () => void
 }
 
 export function NewVideoDialog({ client, clientPath, existing, sessionFolder, onCreated, onClose }: VideoProps): React.JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [name, setName] = useState(() => nextVideoFolder(existing))
+  // The video's title is its folder and its session's name; left empty, the next number.
+  const [title, setTitle] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => dialog.current?.showModal(), [])
+  const next = nextVideoFolder(existing)
+  const folder = title.trim() || next
   const create = async (): Promise<void> => {
+    if (busy) return
     setBusy(true)
-    const result = await window.api.createVideo(clientPath, name)
-    setBusy(false)
-    if (result.ok) onCreated(result.value)
-    else setError(result.error)
+    setError(null)
+    const result = await window.api.createVideo(clientPath, folder)
+    if (result.ok) onCreated(result.value, title.trim() || null)
+    else {
+      setBusy(false)
+      setError(result.error)
+    }
   }
   return (
     <dialog ref={dialog} className="dialog" aria-label={`New video for ${client}`} onClose={onClose}>
       <h2>New video for {client}</h2>
       <label className="field">
-        <span>Folder</span>
-        <input aria-label="Video folder" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && name.trim() !== '' && void create()} autoFocus />
+        <span>Video title</span>
+        <input aria-label="Video title" value={title} placeholder={`e.g. Launch film (empty: ${next})`} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void create()} autoFocus />
       </label>
       <p className="hint">
-        Shows as <strong>{client} › {videoTitle(name.trim() || '?')}</strong>. Creates <code>{`${clientPath}/${name.trim() || '<video>'}/${sessionFolder}`}</code>.
+        Makes the folder <code>{`${clientPath}/${folder}/${sessionFolder}`}</code>, shows it as <strong>{client} › {videoTitle(folder)}</strong>, and starts Claude in it
+        {title.trim() ? (
+          <>
+            {' '}
+            in a session named <strong>“{title.trim()}”</strong>.
+          </>
+        ) : (
+          ', named automatically.'
+        )}
       </p>
       {error && (
         <p className="error" role="alert">
@@ -139,8 +155,8 @@ export function NewVideoDialog({ client, clientPath, existing, sessionFolder, on
       <div className="dialog-actions">
         <span className="spacer" />
         <button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy || name.trim() === ''} onClick={() => void create()}>
-          Create video
+        <button className="primary" disabled={busy} onClick={() => void create()}>
+          Create and start
         </button>
       </div>
     </dialog>

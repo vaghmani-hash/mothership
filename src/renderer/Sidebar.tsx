@@ -248,6 +248,7 @@ export function Sidebar({ sessions, projects, roots, selected, page, onSelect, o
     const open = isOpen(c)
     const running = c.projects.reduce((n, p) => n + (openIn.get(p.path)?.length ?? 0), 0) + liveAtClient(c.key)
     const label = c.agency ? `${c.client} (${c.agency})` : c.client
+    const newVideo = (): void => onNewVideo({ client: c.client, clientPath: c.key, existing: clientsOf(projects).find((x) => x.key === c.key)?.projects.map((p) => p.name) ?? [] })
     return (
       <section key={c.key} className={`client-block${open ? ' is-open' : ''}${hiddenSet.has(c.key) ? ' is-hidden' : ''}${running > 0 ? ' is-running' : ''}`} aria-label={label}>
         <h3 className="client-head" title={c.key}>
@@ -285,10 +286,10 @@ export function Sidebar({ sessions, projects, roots, selected, page, onSelect, o
             <button className="client-tool icon-tool" aria-label={`Rename the ${c.client} folder`} title={`Rename the folder ${c.key}`} onClick={() => onRenameFolder({ label: c.client, folder: c.key })}>
               <PencilIcon />
             </button>
-            <button className="client-tool icon-tool" aria-label={`New video for ${c.client}`} title={`New video: a new video folder in ${c.key}`} onClick={() => onNewVideo({ client: c.client, clientPath: c.key, existing: clientsOf(projects).find((x) => x.key === c.key)?.projects.map((p) => p.name) ?? [] })}>
-              <PlusIcon />
-            </button>
           </span>
+          <button className="client-tool icon-tool new-video" aria-label={`New video for ${c.client}`} title={`New video for ${c.client}: asks its title, makes the folder and starts its session`} onClick={newVideo}>
+            <PlusIcon />
+          </button>
         </h3>
         {open && (
           <div className="client-body">
@@ -329,6 +330,9 @@ export function Sidebar({ sessions, projects, roots, selected, page, onSelect, o
                 </div>
               )
             })}
+            <button className="add-video" data-nav="" aria-label={`New video in ${c.client}`} onClick={newVideo}>
+              <PlusIcon /> New video
+            </button>
           </div>
         )}
       </section>
